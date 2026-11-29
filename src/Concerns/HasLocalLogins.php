@@ -9,6 +9,7 @@ use Filament\Panel;
 use Illuminate\Auth\EloquentUserProvider;
 use Illuminate\Auth\SessionGuard;
 use Illuminate\Contracts\Support\Responsable;
+use LogicException;
 
 trait HasLocalLogins
 {
@@ -49,6 +50,13 @@ trait HasLocalLogins
         ]);
         $modelClass = $provider->getModel();
 
+        /** @var LocalLogins $plugin */
+        $plugin = $panel->getPlugin(LocalLogins::class);
+
+        if ((! $user instanceof $modelClass) && $plugin->shouldCreateUsers($panel->getId())) {
+            $user = $this->createLocalLoginUser($modelClass, $email);
+        }
+
         if (! $user instanceof $modelClass) {
             $this->throwFailureValidationException();
         }
@@ -73,6 +81,17 @@ trait HasLocalLogins
         throw_unless($response instanceof Responsable, 'The login response must implement '.Responsable::class);
 
         return $response;
+    }
+
+    protected function createLocalLoginUser(string $modelClass, string $email): mixed
+    {
+        throw_unless(
+            method_exists($modelClass, 'factory'),
+            LogicException::class,
+            "{$modelClass} must use the HasFactory trait to create local login users.",
+        );
+
+        return $modelClass::factory()->create(['email' => $email])->refresh();
     }
 
     protected function allowsLocalLogin(?Panel $panel): bool

@@ -161,6 +161,29 @@ final class LocalLoginsTest extends TestCase
         self::assertSame($user->getKey(), auth('web')->id());
     }
 
+    public function test_it_rejects_a_missing_user_when_user_creation_is_disabled(): void
+    {
+        $this->makePanel();
+
+        try {
+            (new TestLoginPage)->loginUser('developer@example.com');
+            self::fail('A missing user was allowed to log in.');
+        } catch (ValidationException) {
+            self::assertSame(0, User::query()->count());
+        }
+    }
+
+    public function test_it_creates_a_missing_user_with_the_factory_when_enabled(): void
+    {
+        config()->set('filament-local-logins.panels.admin.create_users', true);
+        $this->makePanel();
+
+        (new TestLoginPage)->loginUser('developer@example.com');
+
+        $user = User::query()->where('email', 'developer@example.com')->sole();
+        self::assertSame($user->getKey(), auth('web')->id());
+    }
+
     private function makePanel(bool $registerPlugin = true): Panel
     {
         $panel = Panel::make()

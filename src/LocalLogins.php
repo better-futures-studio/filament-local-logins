@@ -52,6 +52,11 @@ class LocalLogins implements Plugin
         return (bool) config("filament-local-logins.panels.{$panelId}.enabled") && ($this->getEmails($panelId) !== []);
     }
 
+    public function shouldCreateUsers(string $panelId): bool
+    {
+        return (bool) config("filament-local-logins.panels.{$panelId}.create_users", false);
+    }
+
     /**
      * @return list<string>
      */
