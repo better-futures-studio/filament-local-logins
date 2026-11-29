@@ -2,6 +2,24 @@
 
 All notable changes to `filament-local-logins` will be documented in this file.
 
+## 1.6.0 - 2026-11-29
+
+### Added
+
+- Create a missing user for a configured email with the user model's factory. Opt in per panel with `ADMIN_PANEL_LOCAL_LOGINS_SHOULD_CREATE_USERS=true`; off by default. The model must use `HasFactory`, and its factory must fill every required column.
+
+### Fixed
+
+- Require Filament `^3.2.23`, the first 3.x release with `PanelsRenderHook`. Earlier 3.x releases could install but failed when the panel booted.
+
+### Maintenance
+
+- Let CI install Laravel 10 and 11, which Composer now blocks because of open security advisories.
+- Pin GitHub Actions to commit SHAs and add a Dependabot cooldown.
+- Add a security policy.
+
+**Full Changelog**: https://github.com/better-futures-studio/filament-local-logins/compare/1.5.1...1.6.0
+
 ## 1.5.1 - 2026-08-10
 
 ### Fixes
