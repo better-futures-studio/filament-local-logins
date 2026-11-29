@@ -25,7 +25,7 @@ class LocalLogins implements Plugin
             ->login(config("filament-local-logins.panels.{$panel->getId()}.login_page", LoginPage::class))
             ->renderHook(
                 PanelsRenderHook::AUTH_LOGIN_FORM_BEFORE,
-                fn () => app(ViewFactory::class)->make('filament-local-logins::login-buttons'),
+                fn () => app(ViewFactory::class)->make('filament-local-logins::login-buttons'), // @phpstan-ignore argument.type (package view registered at runtime)
             );
     }
 
