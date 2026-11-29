@@ -8,7 +8,7 @@
 This package allows you to log in locally using pre-set email addresses, making it easy to log into one or multiple development user accounts. It can be used in an admin panel or multiple panels.
 
 > [!IMPORTANT]
-> Only enable local logins in trusted local environments. The package never creates users: every configured email must already belong to a user who can access the panel.
+> Only enable local logins in trusted local environments. By default the package never creates users: every configured email must already belong to a user who can access the panel. See [Creating missing users](#creating-missing-users) to let it create them.
 
 ## Output
 
@@ -20,7 +20,7 @@ Version 1 supports Filament 3, 4, and 5 while preserving the original PHP 8.1 an
 
 | Filament | Livewire | Laravel | PHP |
 | --- | --- | --- | --- |
-| `^3.0` | `^3.0` | 10–12 | `^8.1` |
+| `^3.2.23` | `^3.0` | 10–12 | `^8.1` |
 | `^4.0` | `^3.5` | 11–12 | `^8.2` |
 | `^5.0` | `^4.1` | 11–13 | `^8.2` |
 
@@ -50,6 +50,7 @@ return [
         'admin' => [
             'enabled' => env('ADMIN_PANEL_LOCAL_LOGINS_ENABLED', env('APP_ENV') === 'local'),
             'emails' => array_filter(array_map('trim', explode(',', env('ADMIN_PANEL_LOCAL_LOGIN_EMAILS', '')))),
+            'create_users' => env('ADMIN_PANEL_LOCAL_LOGINS_SHOULD_CREATE_USERS', false),
             'login_page' => LoginPage::class,
         ],
     ],
@@ -66,11 +67,13 @@ return [
         'admin' => [
             'enabled' => env('ADMIN_PANEL_LOCAL_LOGINS_ENABLED', env('APP_ENV') === 'local'),
             'emails' => array_filter(array_map('trim', explode(',', env('ADMIN_PANEL_LOCAL_LOGIN_EMAILS', '')))),
+            'create_users' => env('ADMIN_PANEL_LOCAL_LOGINS_SHOULD_CREATE_USERS', false),
             'login_page' => LoginPage::class,
         ],
         'user' => [
             'enabled' => env('USER_PANEL_LOCAL_LOGINS_ENABLED', env('APP_ENV') === 'local'),
             'emails' => array_filter(array_map('trim', explode(',', env('USER_PANEL_LOCAL_LOGIN_EMAILS', '')))),
+            'create_users' => env('USER_PANEL_LOCAL_LOGINS_SHOULD_CREATE_USERS', false),
             'login_page' => LoginPage::class,
         ],
     ],
@@ -92,6 +95,23 @@ In your .env file, add the following:
 ```bash
 ADMIN_PANEL_LOCAL_LOGIN_EMAILS="free-user@example.com,paid-user@example.com" # Provide a comma-separated list of emails that can log in locally
 ```
+
+### Creating missing users
+
+To create a user for a configured email that does not exist yet, add:
+
+```bash
+ADMIN_PANEL_LOCAL_LOGINS_SHOULD_CREATE_USERS=true
+```
+
+When you click the login button for an email with no matching user, the package creates one with your user model's factory, passing only the `email`:
+
+```php
+User::factory()->create(['email' => $email]);
+```
+
+> [!NOTE]
+> Your user model must use the `HasFactory` trait, and its factory's `definition()` must fill every required column (for example `name` and `password`). Any role or flag your `canAccessPanel()` checks must be set by the factory, or the new user will be created but refused access to the panel.
 
 If you wish to customize the default login page, change the `'login_page' => LoginPage::class,` line to point to your class and use the `HasLocalLogins` trait. Filament moved its login page namespace in version 4, so use the matching base class.
 

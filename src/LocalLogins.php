@@ -25,7 +25,7 @@ class LocalLogins implements Plugin
             ->login(config("filament-local-logins.panels.{$panel->getId()}.login_page", LoginPage::class))
             ->renderHook(
                 PanelsRenderHook::AUTH_LOGIN_FORM_BEFORE,
-                fn () => app(ViewFactory::class)->make('filament-local-logins::login-buttons'),
+                fn () => app(ViewFactory::class)->make('filament-local-logins::login-buttons'), // @phpstan-ignore argument.type (package view registered at runtime)
             );
     }
 
@@ -50,6 +50,11 @@ class LocalLogins implements Plugin
     public function isEnabled(string $panelId): bool
     {
         return (bool) config("filament-local-logins.panels.{$panelId}.enabled") && ($this->getEmails($panelId) !== []);
+    }
+
+    public function shouldCreateUsers(string $panelId): bool
+    {
+        return (bool) config("filament-local-logins.panels.{$panelId}.create_users", false);
     }
 
     /**
