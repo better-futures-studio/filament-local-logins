@@ -2,6 +2,20 @@
 
 All notable changes to `filament-local-logins` will be documented in this file.
 
+## 1.7.0 - 2026-11-30
+
+### Added
+
+- `php artisan local-logins:url` prints a temporary signed URL that logs in as a configured account, for AI agents, browser automation, and scripts. Options: `--panel`, `--minutes` (default 5), and `--domain` for panels with several domains.
+- Give a configured email a factory state, e.g. `admin@example.com:admin`, to create that user with `User::factory()->admin()`. States only apply when the user is created.
+
+### Changed
+
+- The login buttons and the login URL share one login path, so both run the same configured-email and `canAccessPanel()` checks. Login URLs stop working as soon as local logins are disabled for the panel.
+- Panel routes registered before the plugin are kept on Filament 3.
+
+**Full Changelog**: https://github.com/better-futures-studio/filament-local-logins/compare/1.6.0...1.7.0
+
 ## 1.6.0 - 2026-11-29
 
 ### Added
