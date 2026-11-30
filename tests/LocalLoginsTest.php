@@ -290,6 +290,44 @@ final class LocalLoginsTest extends TestCase
         $this->assertGuest('web');
     }
 
+    public function test_the_login_url_stops_working_once_local_logins_are_disabled(): void
+    {
+        User::query()->create([
+            'email' => 'developer@example.com',
+            'password' => bcrypt('password'),
+        ]);
+
+        $url = URL::temporarySignedRoute('filament.admin.local-login', now()->addMinutes(5), ['email' => 'developer@example.com']);
+        config()->set('filament-local-logins.panels.admin.enabled', false);
+
+        $this->get($url)->assertForbidden();
+        $this->assertGuest('web');
+    }
+
+    public function test_the_command_uses_the_requested_panel_domain(): void
+    {
+        if (! method_exists(Filament::getFacadeRoot(), 'currentDomain')) {
+            self::markTestSkipped('This Filament version cannot select a panel domain.');
+        }
+
+        $user = User::query()->create([
+            'email' => 'developer@example.com',
+            'password' => bcrypt('password'),
+        ]);
+
+        self::assertSame(0, Artisan::call('local-logins:url', ['--panel' => 'multi', '--domain' => 'two.test']));
+        $url = trim(Artisan::output());
+
+        self::assertSame('two.test', parse_url($url, PHP_URL_HOST));
+        $this->get($url)->assertRedirect();
+        $this->assertAuthenticatedAs($user, 'web');
+    }
+
+    public function test_the_command_rejects_an_unknown_panel_domain(): void
+    {
+        $this->artisan('local-logins:url', ['--panel' => 'multi', '--domain' => 'other.test'])->assertFailed();
+    }
+
     private function makePanel(bool $registerPlugin = true): Panel
     {
         $panel = Panel::make()

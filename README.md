@@ -131,11 +131,12 @@ Print a signed URL that logs you in as a configured account:
 php artisan local-logins:url                      # first configured email on the admin panel
 php artisan local-logins:url viewer@example.com   # a specific account
 php artisan local-logins:url --panel=user --minutes=30
+php artisan local-logins:url --domain=admin.example.test  # panels with several domains; defaults to the first
 ```
 
 Opening the URL logs in and redirects to the panel. It is useful for AI agents and browser automation (Playwright, Dusk, Claude Code, Cursor), which can run the command and open the URL instead of clicking the login button, and for sharing a login link with a teammate on the same local setup.
 
-The URL expires after 5 minutes by default. It only works for emails configured for that panel, runs the same `canAccessPanel()` check as the login buttons, and the route exists only while local logins are enabled for that panel.
+The URL expires after 5 minutes by default. It only works for emails configured for that panel, runs the same `canAccessPanel()` check as the login buttons, and stops working as soon as local logins are disabled for that panel.
 
 If you wish to customize the default login page, change the `'login_page' => LoginPage::class,` line to point to your class and use the `HasLocalLogins` trait. Filament moved its login page namespace in version 4, so use the matching base class.
 

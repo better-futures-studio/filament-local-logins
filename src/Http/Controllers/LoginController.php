@@ -16,7 +16,7 @@ class LoginController
         $email = $request->query('email');
 
         abort_unless(
-            ($plugin instanceof LocalLogins) && is_string($email) && in_array($email, $plugin->getEmails($panel->getId()), true),
+            ($plugin instanceof LocalLogins) && $plugin->isEnabled($panel->getId()) && is_string($email) && in_array($email, $plugin->getEmails($panel->getId()), true),
             403,
             'This account is not configured for local login.',
         );

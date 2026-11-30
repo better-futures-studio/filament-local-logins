@@ -12,7 +12,8 @@ class LoginUrlCommand extends Command
     protected $signature = 'local-logins:url
         {email? : A configured local login email. Defaults to the first one}
         {--panel=admin : The panel ID}
-        {--minutes=5 : How long the URL stays valid}';
+        {--minutes=5 : How long the URL stays valid}
+        {--domain= : The panel domain to use. Defaults to the first one}';
 
     protected $description = 'Print a signed URL that logs in as a local login account';
 
@@ -35,6 +36,19 @@ class LoginUrlCommand extends Command
             $this->error("[{$email}] is not configured for local login on the [{$panelId}] panel.");
 
             return self::FAILURE;
+        }
+
+        $domains = $panel->getDomains();
+        $domain = $this->option('domain') ?? ($domains[0] ?? null);
+
+        if (($domain !== null) && (! in_array($domain, $domains, true))) {
+            $this->error("[{$domain}] is not a domain of the [{$panelId}] panel.");
+
+            return self::FAILURE;
+        }
+
+        if (($domain !== null) && method_exists(Filament::getFacadeRoot(), 'currentDomain')) {
+            Filament::currentDomain($domain);
         }
 
         $this->line(URL::temporarySignedRoute(
