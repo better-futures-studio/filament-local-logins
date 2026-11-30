@@ -3,6 +3,7 @@
 namespace BetterFuturesStudio\FilamentLocalLogins\Tests;
 
 use BetterFuturesStudio\FilamentLocalLogins\FilamentLocalLoginsServiceProvider;
+use BetterFuturesStudio\FilamentLocalLogins\Tests\Fixtures\AdminPanelProvider;
 use BetterFuturesStudio\FilamentLocalLogins\Tests\Fixtures\User;
 use Filament\FilamentServiceProvider;
 use Illuminate\Database\Schema\Blueprint;
@@ -32,6 +33,7 @@ class TestCase extends Orchestra
             LivewireServiceProvider::class,
             FilamentServiceProvider::class,
             FilamentLocalLoginsServiceProvider::class,
+            AdminPanelProvider::class,
         ];
     }
 
@@ -42,6 +44,10 @@ class TestCase extends Orchestra
             'driver' => 'sqlite',
             'database' => ':memory:',
             'prefix' => '',
+        ]);
+        config()->set('filament-local-logins.panels.admin', [
+            'enabled' => true,
+            'emails' => ['developer@example.com'],
         ]);
         config()->set('auth.defaults.guard', 'web');
         config()->set('auth.guards.web', [
