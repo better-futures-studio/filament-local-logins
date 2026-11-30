@@ -9,7 +9,10 @@ use BetterFuturesStudio\FilamentLocalLogins\Tests\Fixtures\User;
 use Filament\Facades\Filament;
 use Filament\Panel;
 use Illuminate\Contracts\Support\Responsable;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Validation\ValidationException;
+use LogicException;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
 final class TestLoginPage
@@ -57,6 +60,26 @@ final class LocalLoginsTest extends TestCase
 
         self::assertSame(LoginPage::class, $panel->getLoginRouteAction());
         self::assertTrue($panel->hasPlugin(LocalLogins::class));
+    }
+
+    public function test_it_keeps_panel_routes_registered_before_the_plugin(): void
+    {
+        $called = false;
+
+        $panel = Panel::make()
+            ->id('admin')
+            ->routes(function () use (&$called): void {
+                $called = true;
+            })
+            ->plugin(LocalLogins::make());
+
+        $routes = $panel->getRoutes();
+
+        foreach (is_array($routes) ? $routes : [$routes] as $route) {
+            $route($panel);
+        }
+
+        self::assertTrue($called);
     }
 
     public function test_it_does_not_replace_the_login_page_when_disabled(): void
@@ -182,6 +205,127 @@ final class LocalLoginsTest extends TestCase
 
         $user = User::query()->where('email', 'developer@example.com')->sole();
         self::assertSame($user->getKey(), auth('web')->id());
+    }
+
+    public function test_it_reads_factory_states_from_configured_accounts(): void
+    {
+        $this->enableLocalLogins([
+            'admin@example.com:admin',
+            ' viewer@example.com : viewer ',
+            'plain@example.com',
+        ]);
+
+        $plugin = LocalLogins::make();
+
+        self::assertSame(['admin@example.com', 'viewer@example.com', 'plain@example.com'], $plugin->getEmails('admin'));
+        self::assertSame('viewer', $plugin->getFactoryState('admin', 'viewer@example.com'));
+        self::assertNull($plugin->getFactoryState('admin', 'plain@example.com'));
+    }
+
+    public function test_it_applies_the_configured_factory_state_to_created_users(): void
+    {
+        $this->enableLocalLogins(['blocked@example.com:withoutPanelAccess']);
+        config()->set('filament-local-logins.panels.admin.create_users', true);
+        $this->makePanel();
+
+        try {
+            (new TestLoginPage)->loginUser('blocked@example.com');
+            self::fail('A user created without panel access was allowed to log in.');
+        } catch (ValidationException) {
+            self::assertFalse(User::query()->where('email', 'blocked@example.com')->sole()->can_access_panel);
+        }
+    }
+
+    public function test_it_rejects_an_unknown_factory_state(): void
+    {
+        $this->enableLocalLogins(['developer@example.com:missingState']);
+        config()->set('filament-local-logins.panels.admin.create_users', true);
+        $this->makePanel();
+
+        $this->expectException(LogicException::class);
+        $this->expectExceptionMessage('has no [missingState] state');
+
+        (new TestLoginPage)->loginUser('developer@example.com');
+    }
+
+    public function test_the_command_prints_a_signed_url_that_logs_in(): void
+    {
+        $user = User::query()->create([
+            'email' => 'developer@example.com',
+            'password' => bcrypt('password'),
+        ]);
+
+        self::assertSame(0, Artisan::call('local-logins:url'));
+
+        $this->get(trim(Artisan::output()))->assertRedirect();
+        $this->assertAuthenticatedAs($user, 'web');
+    }
+
+    public function test_the_command_rejects_an_unconfigured_account(): void
+    {
+        $this->artisan('local-logins:url', ['email' => 'other@example.com'])->assertFailed();
+    }
+
+    public function test_the_login_url_requires_a_valid_signature(): void
+    {
+        User::query()->create([
+            'email' => 'developer@example.com',
+            'password' => bcrypt('password'),
+        ]);
+
+        $this->get('/admin/local-login?email=developer@example.com')->assertForbidden();
+        $this->assertGuest('web');
+    }
+
+    public function test_the_login_url_rejects_an_unconfigured_account(): void
+    {
+        User::query()->create([
+            'email' => 'other@example.com',
+            'password' => bcrypt('password'),
+        ]);
+
+        $url = URL::temporarySignedRoute('filament.admin.local-login', now()->addMinutes(5), ['email' => 'other@example.com']);
+
+        $this->get($url)->assertForbidden();
+        $this->assertGuest('web');
+    }
+
+    public function test_the_login_url_stops_working_once_local_logins_are_disabled(): void
+    {
+        User::query()->create([
+            'email' => 'developer@example.com',
+            'password' => bcrypt('password'),
+        ]);
+
+        $url = URL::temporarySignedRoute('filament.admin.local-login', now()->addMinutes(5), ['email' => 'developer@example.com']);
+        config()->set('filament-local-logins.panels.admin.enabled', false);
+
+        $this->get($url)->assertForbidden();
+        $this->assertGuest('web');
+    }
+
+    public function test_the_command_uses_the_requested_panel_domain(): void
+    {
+        if (! method_exists(Filament::getFacadeRoot(), 'currentDomain')) {
+            self::markTestSkipped('This Filament version cannot select a panel domain.');
+        }
+
+        $user = User::query()->create([
+            'email' => 'developer@example.com',
+            'password' => bcrypt('password'),
+        ]);
+
+        self::assertSame(0, Artisan::call('local-logins:url', ['--panel' => 'multi', '--domain' => 'two.test']));
+        $url = trim(Artisan::output());
+
+        self::assertSame('two.test', parse_url($url, PHP_URL_HOST));
+        $this->get($url)->assertRedirect();
+        $this->assertAuthenticatedAs($user, 'web');
+    }
+
+    public function test_the_command_rejects_an_unknown_panel_domain(): void
+    {
+        $this->artisan('local-logins:url', ['--panel' => 'multi', '--domain' => 'other.test'])->assertFailed();
     }
 
     private function makePanel(bool $registerPlugin = true): Panel

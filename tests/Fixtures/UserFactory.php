@@ -21,4 +21,9 @@ class UserFactory extends Factory
             'password' => bcrypt('password'),
         ];
     }
+
+    public function withoutPanelAccess(): static
+    {
+        return $this->state(['can_access_panel' => false]);
+    }
 }

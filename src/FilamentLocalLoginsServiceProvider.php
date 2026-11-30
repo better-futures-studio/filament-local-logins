@@ -2,6 +2,7 @@
 
 namespace BetterFuturesStudio\FilamentLocalLogins;
 
+use BetterFuturesStudio\FilamentLocalLogins\Commands\LoginUrlCommand;
 use Spatie\LaravelPackageTools\Package;
 use Spatie\LaravelPackageTools\PackageServiceProvider;
 
@@ -12,6 +13,7 @@ class FilamentLocalLoginsServiceProvider extends PackageServiceProvider
         $package
             ->name('filament-local-logins')
             ->hasConfigFile()
-            ->hasViews();
+            ->hasViews()
+            ->hasCommand(LoginUrlCommand::class);
     }
 }

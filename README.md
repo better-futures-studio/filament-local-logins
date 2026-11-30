@@ -113,6 +113,31 @@ User::factory()->create(['email' => $email]);
 > [!NOTE]
 > Your user model must use the `HasFactory` trait, and its factory's `definition()` must fill every required column (for example `name` and `password`). Any role or flag your `canAccessPanel()` checks must be set by the factory, or the new user will be created but refused access to the panel.
 
+#### A role per account
+
+Add a factory state after an email, separated by a colon, to create that user with the state applied:
+
+```bash
+ADMIN_PANEL_LOCAL_LOGIN_EMAILS="admin@example.com:admin,viewer@example.com:viewer,plain@example.com"
+```
+
+Here `admin@example.com` is created with `User::factory()->admin()->create(...)`, and `plain@example.com` with the plain factory. Each state must be a method on your factory. States only apply when the user is created, not to users that already exist.
+
+### Logging in by URL
+
+Print a signed URL that logs you in as a configured account:
+
+```bash
+php artisan local-logins:url                      # first configured email on the admin panel
+php artisan local-logins:url viewer@example.com   # a specific account
+php artisan local-logins:url --panel=user --minutes=30
+php artisan local-logins:url --domain=admin.example.test  # panels with several domains; defaults to the first
+```
+
+Opening the URL logs in and redirects to the panel. It is useful for AI agents and browser automation (Playwright, Dusk, Claude Code, Cursor), which can run the command and open the URL instead of clicking the login button, and for sharing a login link with a teammate on the same local setup.
+
+The URL expires after 5 minutes by default. It only works for emails configured for that panel, runs the same `canAccessPanel()` check as the login buttons, and stops working as soon as local logins are disabled for that panel.
+
 If you wish to customize the default login page, change the `'login_page' => LoginPage::class,` line to point to your class and use the `HasLocalLogins` trait. Filament moved its login page namespace in version 4, so use the matching base class.
 
 For Filament 4 and 5:
